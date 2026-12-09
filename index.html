@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Мои дела и напоминания</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Мои дела" />
+  <meta name="theme-color" content="#090d16" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg-base: #090d16;
+      --surface: rgba(23, 31, 48, 0.72);
+      --surface-solid: #141c2e;
+      --surface-elevated: rgba(34, 46, 71, 0.65);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-glow: rgba(125, 211, 252, 0.35);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-1: #38bdf8;
+      --accent-2: #818cf8;
+      --accent-3: #f472b6;
+      --success: #34d399;
+      --danger: #fb7185;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      padding: calc(env(safe-area-inset-top, 16px) + 14px) 16px calc(env(safe-area-inset-bottom, 24px) + 110px);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Атмосферный фоновый свет */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(85px);
+      opacity: 0.42;
+      animation: floatOrb 14s ease-in-out infinite alternate;
+    }
+    .orb-1 {
+      width: 280px;
+      height: 280px;
+      background: radial-gradient(circle, #38bdf8, transparent 70%);
+      top: -60px;
+      left: -60px;
+    }
+    .orb-2 {
+      width: 320px;
+      height: 320px;
+      background: radial-gradient(circle, #818cf8, transparent 70%);
+      top: 22%;
+      right: -100px;
+      animation-delay: -5s;
+    }
+    .orb-3 {
+      width: 260px;
+      height: 260px;
+      background: radial-gradient(circle, #ec4899, transparent 70%);
+      bottom: -40px;
+      left: 10%;
+      opacity: 0.25;
+      animation-delay: -9s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(18px, 24px) scale(1.08); }
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 440px;
+    }
+
+    /* Шапка */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 20px;
+      padding: 0 2px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--accent-1);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-1);
+      box-shadow: 0 0 8px var(--accent-1);
+    }
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      background: linear-gradient(135deg, #ffffff 30%, #bae6fd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      margin: 5px 0 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+    .counter-pill {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      text-align: center;
+      min-width: 68px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+    .counter-num {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+    .counter-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Стеклянные карточки */
+    .glass-card {
+      background: var(--surface);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow:
+        0 20px 40px rgba(0, 0, 0, 0.32),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 8px;
+    }
+
+    /* Поле ввода задачи */
+    .input-wrap {
+      position: relative;
+      margin-bottom: 16px;
+    }
+    .task-input {
+      width: 100%;
+      background: rgba(9, 13, 22, 0.65);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 16px;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-primary);
+      font-family: inherit;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+    .task-input::placeholder {
+      color: var(--text-muted);
+    }
+    .task-input:focus {
+      border-color: var(--accent-1);
+      background: rgba(9, 13, 22, 0.85);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.14);
+    }
+
+    /* Быстрые чипы */
+    .chips-row {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .chips-row::-webkit-scrollbar { display: none; }
+
+    .chip-btn {
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .chip-btn:active {
+      transform: scale(0.95);
+    }
+    .chip-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+    }
+
+    /* Дата и время */
+    .datetime-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .picker-box {
+      background: rgba(9, 13, 22, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      transition: border-color 0.2s;
+    }
+    .picker-box:focus-within {
+      border-color: var(--accent-1);
+    }
+    .picker-box span {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    input[type="date"], input[type="time"] {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 600;
+      font-family: inherit;
+      outline: none;
+      padding: 0;
+      color-scheme: dark;
+    }
+
+    /* Кнопка добавления дела */
+    .btn-add {
+      width: 100%;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.2));
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      color: #e0f2fe;
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+    .btn-add:active {
+      transform: scale(0.98);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.3), rgba(129, 140, 248, 0.3));
+    }
+
+    /* Список задач */
+    .list-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 6px 4px 12px;
+    }
+    .list-heading {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .btn-clear {
+      background: rgba(251, 113, 133, 0.1);
+      border: 1px solid rgba(251, 113, 133, 0.22);
+      color: var(--danger);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .day-group {
+      margin-bottom: 16px;
+    }
+    .day-group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+      margin-bottom: 8px;
+    }
+    .day-group-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #bae6fd;
+      text-transform: capitalize;
+    }
+    .day-group-badge {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .task-card {
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 13px 14px;
+      margin-bottom: 9px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      animation: slideIn 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .time-pill {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(129, 140, 248, 0.18));
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #7dd3fc;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 7px 10px;
+      border-radius: 12px;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .task-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .task-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .task-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-del {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .btn-del:active {
+      background: rgba(251, 113, 133, 0.2);
+      color: var(--danger);
+      border-color: rgba(251, 113, 133, 0.4);
+    }
+
+    /* Пустое состояние */
+    .empty-state {
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      padding: 32px 20px;
+      text-align: center;
+    }
+    .empty-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 12px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(244, 114, 182, 0.16));
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+    .empty-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .empty-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      max-width: 280px;
+      margin: 0 auto;
+    }
+
+    /* Закреплённая нижняя панель экспорта */
+    .bottom-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      padding: 12px 16px calc(env(safe-area-inset-bottom, 16px) + 12px);
+      background: linear-gradient(to top, rgba(9, 13, 22, 0.96) 65%, rgba(9, 13, 22, 0));
+      display: flex;
+      justify-content: center;
+    }
+    .dock-inner {
+      width: 100%;
+      max-width: 440px;
+    }
+    .btn-export {
+      width: 100%;
+      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 55%, #ec4899 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 18px;
+      padding: 16px 20px;
+      font-size: 16px;
+      font-weight: 800;
+      font-family: inherit;
+      letter-spacing: -0.2px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow:
+        0 12px 30px rgba(56, 189, 248, 0.32),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: all 0.2s ease;
+    }
+    .btn-export:disabled {
+      background: #1e293b;
+      color: #64748b;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    .btn-export:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    /* Всплывающий тост */
+    .toast {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 16px) + 14px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-120%);
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #ecfdf5;
+      padding: 12px 18px;
+      border-radius: 16px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+      max-width: 90vw;
+    }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="toast" id="toast">
+    <span>✓</span>
+    <span id="toastText">Готово! Подтвердите в Календаре</span>
+  </div>
+
+  <div class="app">
+    <header class="header">
+      <div>
+        <div class="badge"><span class="badge-dot"></span> iPhone Calendar</div>
+        <h1>Мои дела</h1>
+        <p class="subtitle">Запланируй по дням — iPhone напомнит вовремя</p>
+      </div>
+      <div class="counter-pill">
+        <div class="counter-num" id="totalCounter">0</div>
+        <div class="counter-label">дел</div>
+      </div>
+    </header>
+
+    <section class="glass-card">
+      <div class="section-label">Новое дело</div>
+      <div class="input-wrap">
+        <input
+          type="text"
+          id="title"
+          class="task-input"
+          placeholder="Например: Забрать заказ или позвонить..."
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="section-label">Быстрый выбор дня и времени</div>
+      <div class="chips-row" id="quickDateChips">
+        <button type="button" class="chip-btn active" data-offset="0" onclick="setQuickDate(0, this)">Сегодня</button>
+        <button type="button" class="chip-btn" data-offset="1" onclick="setQuickDate(1, this)">Завтра</button>
+        <button type="button" class="chip-btn" data-offset="2" onclick="setQuickDate(2, this)">Послезавтра</button>
+        <button type="button" class="chip-btn" data-time="09:00" onclick="setQuickTime('09:00', this)">09:00</button>
+        <button type="button" class="chip-btn" data-time="13:00" onclick="setQuickTime('13:00', this)">13:00</button>
+        <button type="button" class="chip-btn" data-time="18:00" onclick="setQuickTime('18:00', this)">18:00</button>
+        <button type="button" class="chip-btn" data-time="20:30" onclick="setQuickTime('20:30', this)">20:30</button>
+      </div>
+
+      <div class="datetime-grid">
+        <div class="picker-box">
+          <span>Дата</span>
+          <input type="date" id="date" onchange="syncDateChip()" />
+        </div>
+        <div class="picker-box">
+          <span>Время сигнала</span>
+          <input type="time" id="time" value="10:00" onchange="syncTimeChip()" />
+        </div>
+      </div>
+
+      <button type="button" class="btn-add" onclick="addTask()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Добавить в список
+      </button>
+    </section>
+
+    <div class="list-top" id="listHeader" style="display: none;">
+      <span class="list-heading">Расписание по дням</span>
+      <button type="button" class="btn-clear" onclick="clearTasks()">Очистить всё</button>
+    </div>
+
+    <div id="tasksContainer"></div>
+  </div>
+
+  <div class="bottom-dock">
+    <div class="dock-inner">
+      <button type="button" class="btn-export" id="exportBtn" onclick="exportICS()" disabled>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="4" ry="4"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+          <path d="M9 16l2 2 4-4"></path>
+        </svg>
+        <span id="exportLabel">Добавить в Календарь iPhone</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    const STORAGE_KEY = 'iphone_day_tasks_v1';
+    const dateInput = document.getElementById('date');
+    const timeInput = document.getElementById('time');
+    const titleInput = document.getElementById('title');
+
+    let tasks = [];
+    try {
+      tasks = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch {
+      tasks = [];
+    }
+
+    function toISODate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getOffsetDate(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return toISODate(d);
+    }
+
+    dateInput.value = getOffsetDate(0);
+
+    function setQuickDate(offset, btn) {
+      dateInput.value = getOffsetDate(offset);
+      document.querySelectorAll('[data-offset]').forEach(el => el.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function setQuickTime(timeStr, btn) {
+      timeInput.value = timeStr;
+      document.querySelectorAll('[data-time]').forEach(el => el.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function syncDateChip() {
+      const val = dateInput.value;
+      document.querySelectorAll('[data-offset]').forEach(el => {
+        const off = parseInt(el.dataset.offset, 10);
+        el.classList.toggle('active', getOffsetDate(off) === val);
+      });
+    }
+
+    function syncTimeChip() {
+      const val = timeInput.value;
+      document.querySelectorAll('[data-time]').forEach(el => {
+        el.classList.toggle('active', el.dataset.time === val);
+      });
+    }
+
+    titleInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addTask();
+      }
+    });
+
+    function saveTasks() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      } catch {}
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = text;
+      toast.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+    }
+
+    function addTask() {
+      const title = titleInput.value.trim();
+      const date = dateInput.value;
+      const time = timeInput.value || '10:00';
+
+      if (!title) {
+        titleInput.focus();
+        showToast('Сначала напишите, что нужно сделать');
+        return;
+      }
+      if (!date) {
+        showToast('Выберите день');
+        return;
+      }
+
+      tasks.push({
+        id: Date.now() + Math.random(),
+        title,
+        date,
+        time
+      });
+
+      tasks.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+      saveTasks();
+
+      titleInput.value = '';
+      if (navigator.vibrate) navigator.vibrate(25);
+      renderTasks();
+      showToast('Дело добавлено в список');
+    }
+
+    function removeTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      saveTasks();
+      if (navigator.vibrate) navigator.vibrate(15);
+      renderTasks();
+    }
+
+    function clearTasks() {
+      tasks = [];
+      saveTasks();
+      renderTasks();
+    }
+
+    function formatHumanDay(isoDate) {
+      const todayStr = getOffsetDate(0);
+      const tomorrowStr = getOffsetDate(1);
+      const afterTomorrowStr = getOffsetDate(2);
+
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      const formatted = dateObj.toLocaleDateString('ru-RU', {
+        day: 'numeric',
+        month: 'long',
+        weekday: 'short'
+      });
+
+      if (isoDate === todayStr) return { label: `Сегодня · ${formatted}`, tag: 'Скоро' };
+      if (isoDate === tomorrowStr) return { label: `Завтра · ${formatted}`, tag: 'Через 1 дн.' };
+      if (isoDate === afterTomorrowStr) return { label: `Послезавтра · ${formatted}`, tag: 'Через 2 дн.' };
+
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const diffDays = Math.round((dateObj - now) / 86400000);
+      const tag = diffDays > 0 ? `Через ${diffDays} дн.` : diffDays === 0 ? 'Сегодня' : 'Прошедшая дата';
+
+      return { label: formatted, tag };
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderTasks() {
+      const container = document.getElementById('tasksContainer');
+      const header = document.getElementById('listHeader');
+      const counter = document.getElementById('totalCounter');
+      const exportBtn = document.getElementById('exportBtn');
+      const exportLabel = document.getElementById('exportLabel');
+
+      counter.textContent = tasks.length;
+      exportBtn.disabled = tasks.length === 0;
+      exportLabel.textContent = tasks.length > 0
+        ? `Перенести в Календарь (${tasks.length})`
+        : 'Добавить в Календарь iPhone';
+
+      if (tasks.length === 0) {
+        header.style.display = 'none';
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">✨</div>
+            <div class="empty-title">Пока нет запланированных дел</div>
+            <div class="empty-desc">Напиши дело сверху, выбери нужный день и время — затем перенеси всё в Календарь iPhone одним нажатием.</div>
+          </div>
+        `;
+        return;
+      }
+
+      header.style.display = 'flex';
+
+      // Группируем дела по дате
+      const grouped = {};
+      for (const task of tasks) {
+        if (!grouped[task.date]) grouped[task.date] = [];
+        grouped[task.date].push(task);
+      }
+
+      container.innerHTML = Object.keys(grouped).sort().map(dateKey => {
+        const info = formatHumanDay(dateKey);
+        const itemsHtml = grouped[dateKey].map(t => `
+          <div class="task-card">
+            <div class="time-pill">${escapeHtml(t.time)}</div>
+            <div class="task-body">
+              <div class="task-name">${escapeHtml(t.title)}</div>
+              <div class="task-sub">🔔 Напоминание в Календаре</div>
+            </div>
+            <button type="button" class="btn-del" onclick="removeTask(${t.id})" aria-label="Удалить">✕</button>
+          </div>
+        `).join('');
+
+        return `
+          <div class="day-group">
+            <div class="day-group-header">
+              <span class="day-group-title">${escapeHtml(info.label)}</span>
+              <span class="day-group-badge">${escapeHtml(info.tag)}</span>
+            </div>
+            ${itemsHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function pad(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function escapeICS(str) {
+      return str
+        .replace(/\\/g, '\\\\')
+        .replace(/;/g, '\\;')
+        .replace(/,/g, '\\,')
+        .replace(/\n/g, '\\n');
+    }
+
+    function exportICS() {
+      if (tasks.length === 0) return;
+
+      const now = new Date();
+      const dtStamp =
+        now.getUTCFullYear() +
+        pad(now.getUTCMonth() + 1) +
+        pad(now.getUTCDate()) +
+        'T' +
+        pad(now.getUTCHours()) +
+        pad(now.getUTCMinutes()) +
+        pad(now.getUTCSeconds()) +
+        'Z';
+
+      const events = tasks.map((t, idx) => {
+        const [y, m, d] = t.date.split('-').map(Number);
+        const [hh, mm] = t.time.split(':').map(Number);
+
+        const startObj = new Date(y, m - 1, d, hh, mm, 0);
+        const endObj = new Date(startObj.getTime() + 15 * 60000);
+
+        const dtStart =
+          startObj.getFullYear() +
+          pad(startObj.getMonth() + 1) +
+          pad(startObj.getDate()) +
+          'T' +
+          pad(startObj.getHours()) +
+          pad(startObj.getMinutes()) +
+          '00';
+
+        const dtEnd =
+          endObj.getFullYear() +
+          pad(endObj.getMonth() + 1) +
+          pad(endObj.getDate()) +
+          'T' +
+          pad(endObj.getHours()) +
+          pad(endObj.getMinutes()) +
+          '00';
+
+        return [
+          'BEGIN:VEVENT',
+          `UID:task-${Date.now()}-${idx}@github.io`,
+          `DTSTAMP:${dtStamp}`,
+          `DTSTART:${dtStart}`,
+          `DTEND:${dtEnd}`,
+          `SUMMARY:${escapeICS(t.title)}`,
+          'BEGIN:VALARM',
+          'ACTION:DISPLAY',
+          `DESCRIPTION:${escapeICS(t.title)}`,
+          'TRIGGER:PT0S',
+          'END:VALARM',
+          'END:VEVENT'
+        ].join('\r\n');
+      });
+
+      const content = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//My Day Tasks iOS//RU',
+        'CALSCALE:GREGORIAN',
+        'METHOD:PUBLISH',
+        ...events,
+        'END:VCALENDAR'
+      ].join('\r\n');
+
+      const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `my-tasks-${tasks.length}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+      showToast('Нажми «Добавить все» в Календаре iPhone');
+    }
+
+    renderTasks();
+  </script>
+</body>
+</html>
